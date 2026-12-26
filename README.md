@@ -1,4 +1,4 @@
-# skcreatesx — Widget Studio (v2)
+# skcreatesx — Widget Studio 
 
 A public widget library, a dedicated customization workspace, and seven independent compact Notion widgets. All static: no backend, accounts, dependencies, or Notion database API required.
 
