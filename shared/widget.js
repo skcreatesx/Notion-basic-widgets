@@ -9,12 +9,16 @@ const fmt=n=>new Intl.NumberFormat(undefined,{maximumFractionDigits:2}).format(n
 const today=()=>new Date();
 const dateISO=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
 const ymd=(s)=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(s))return null;const [y,m,d]=s.split("-").map(Number);const t=new Date(y,m-1,d);return dateISO(t)===s?t:null};
-const {defaults,general,layouts,labels,choices:baseChoices,bools,numbers,essential}=globalThis.SKWidgetConfig;
+const {defaults,general,layouts,labels,choices:baseChoices,bools,numbers,essential,wordingDefaults}=globalThis.SKWidgetConfig;
 if(!defaults[type]){app.textContent="Unknown widget.";return}
-const def={...general,...defaults[type]};
+const def={...general,...defaults[type],...wordingDefaults(type)};
 const q=new URLSearchParams(location.search);
 const cfg={...def}; for(const k in def)if(q.has(k))cfg[k]=q.get(k).slice(0, k==="custom"?5000:220);
 const yes=v=>v==="yes";
+function word(key,fallback,values={}){
+ const template=cfg[key]?.trim()||fallback;
+ return template.replace(/\{([a-zA-Z]+)\}/g,(token,name)=>Object.hasOwn(values,name)?String(values[name]):token);
+}
 let preview=q.get("preview")==="1";
 let id=(q.get("id")||"").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,80)||globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
 const storeKey="skcreates:v1:"+type+":"+id;
@@ -28,7 +32,7 @@ function syncURL(){if(preview)return;try{history.replaceState(null,"",url())}cat
 syncURL();
 let currentCal=today(); let opened=false;
 const icon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.6" fill="var(--bg)"/><circle cx="15" cy="17" r="2.6" fill="var(--bg)"/></svg>';
-app.innerHTML='<section class="widget"><header class="widget-head"><span class="widget-title"></span><button class="icon-btn" data-action="settings" aria-label="Widget settings" aria-expanded="false">'+icon+'</button></header><div class="content" id="content"></div><a class="brand" href="../" target="_blank" rel="noopener noreferrer">skcreates</a><section class="settings" id="settings" aria-label="Widget settings"></section></section>';
+app.innerHTML='<section class="widget"><header class="widget-head"><span class="widget-title"></span><button class="icon-btn" data-action="settings" aria-label="Widget settings" aria-expanded="false">'+icon+'</button></header><div class="content" id="content"></div><a class="brand" href="../" target="_blank" rel="noopener noreferrer">skcreatesx</a><section class="settings" id="settings" aria-label="Widget settings"></section></section>';
 let widget=$(".widget"), content=$("#content"), settings=$("#settings");
 const validColor=v=>/^#[0-9a-f]{6}$/i.test(v)?v:"#387DDC";
 function applyTheme(){
@@ -44,7 +48,10 @@ function ring(p,label,small=""){let x=percentage(p);return '<svg class="ring" vi
 function segments(p){return '<div class="segments" role="progressbar" aria-valuenow="'+Math.round(percentage(p))+'" aria-valuemin="0" aria-valuemax="100">'+Array.from({length:10},(_,i)=>'<i class="'+(p/10>=i+1?"filled":"")+'"></i>').join("")+'</div>'}
 function textLine(s,cls="muted"){return '<div class="'+cls+'">'+esc(s)+'</div>'}
 function big(s,extra=""){return textLine(s,"large "+extra)}
-function btn(action,label,cls=""){return '<button class="btn '+cls+'" data-action="'+action+'">'+esc(label)+'</button>'}
+function btn(action,label,cls="",description=""){
+ const aria=description?' aria-label="'+esc(description)+'"':"";
+ return '<button class="btn '+cls+'" data-action="'+action+'"'+aria+'>'+esc(label)+'</button>';
+}
 function tile(n,label){return '<div class="tile"><strong>'+esc(n)+'</strong><small>'+esc(label)+'</small></div>'}
 function periodBounds(d,p){
  let y=d.getFullYear(),m=d.getMonth(),day=d.getDate(),a,b;
@@ -58,10 +65,19 @@ function periodBounds(d,p){
 function timeProgress(){
  const p=["year","quarter","month","week","day"].includes(cfg.period)?cfg.period:"year", now=today(),[a,b]=periodBounds(now,p),elapsed=(now-a)/(b-a)*100,remaining=cfg.direction==="remaining", percent=remaining?100-elapsed:elapsed, display=Math.floor(percentage(percent))+"%";
  const daysBetween=(start,end)=>(Date.UTC(end.getFullYear(),end.getMonth(),end.getDate())-Date.UTC(start.getFullYear(),start.getMonth(),start.getDate()))/864e5;
- const wholeDays=daysBetween(a,b),passedDays=daysBetween(a,now);
- const detail=p==="day"?Math.floor((remaining?b-now:now-a)/36e5)+" hours "+(remaining?"remaining":"elapsed"):remaining?Math.max(0,wholeDays-passedDays)+" days remaining":passedDays+" of "+wholeDays+" days elapsed";
- let v=yes(cfg.showPercent)?display:"";return '<div class="flex">'+textLine(p[0].toUpperCase()+p.slice(1)+" • "+(remaining?"Remaining":"Elapsed"))+'</div>'+
- (cfg.layout==="ring"?ring(percent,v,yes(cfg.showDetail)?p:""):((v?big(v):"")+(cfg.layout==="text"?"":cfg.layout==="segments"?segments(percent):bar(percent))))+(yes(cfg.showDetail)?textLine(detail):"");
+ const totalDays=daysBetween(a,b),elapsedDays=daysBetween(a,now),remainingDays=Math.max(0,totalDays-elapsedDays);
+ const hours=Math.floor((remaining?b-now:now-a)/36e5);
+ const period=p[0].toUpperCase()+p.slice(1),direction=remaining?"Remaining":"Elapsed";
+ const values={period,direction,totalDays,elapsedDays,remainingDays,hours};
+ const defaultDetail=p==="day"?"{hours} hours "+direction.toLowerCase():remaining?"{remainingDays} days remaining":"{elapsedDays} of {totalDays} days elapsed";
+ const detail=word(remaining?"remainingDetail":"elapsedDetail",defaultDetail,values);
+ const heading=word("periodHeading","{period} • {direction}",values);
+ const caption=yes(cfg.showDetail)?word("ringCaption",p,values):"";
+ const captionBelow=caption.length>16;
+ const v=yes(cfg.showPercent)?display:"";
+ const ringDisplay=cfg.layout==="ring"?ring(percent,v,captionBelow?"":caption)+(captionBelow?textLine(caption,"center muted"):""):"";
+ return '<div class="flex">'+textLine(heading)+'</div>'+
+ (cfg.layout==="ring"?ringDisplay:((v?big(v):"")+(cfg.layout==="text"?"":cfg.layout==="segments"?segments(percent):bar(percent))))+(yes(cfg.showDetail)?textLine(detail):"");
 }
 function dateParts(now){
  const zone=cfg.zone==="local"?undefined:cfg.zone;let invalid=false;function f(opts){try{return new Intl.DateTimeFormat(undefined,{...opts,timeZone:zone}).format(now)}catch{invalid=true;return new Intl.DateTimeFormat(undefined,opts).format(now)}}
@@ -83,21 +99,22 @@ function countdown(){
  const now=today(),target=ymd(cfg.target),start=ymd(cfg.start);if(!target)return textLine("Choose a valid target date in settings.","error");
  const parsed=/^(\d{2}):(\d{2})$/.exec(cfg.targetTime);if(parsed)target.setHours(num(parsed[1],0,23,0),num(parsed[2],0,59,0));let seconds=Math.max(0,Math.floor((target-now)/1000));const d=Math.floor(seconds/86400),h=Math.floor(seconds/3600)%24,m=Math.floor(seconds/60)%60,s=seconds%60, done=target<=now;
  let out=textLine(cfg.event,"overline");if(done)return out+big(cfg.completion||"You made it!");
- if(cfg.layout==="tiles")out+='<div class="tiles">'+tile(d,"Days")+(yes(cfg.hours)?tile(pad(h),"Hours"):"")+(yes(cfg.minutes)?tile(pad(m),"Minutes"):"")+(yes(cfg.seconds)?tile(pad(s),"Seconds"):"")+'</div>';
- else if(cfg.layout==="bar"){let p=start&&target>start?percentage((now-start)/(target-start)*100):0;out+=big(d+" days")+bar(p)+textLine(start&&target>start?Math.floor(p)+"% of countdown elapsed":"Set a start date before the target.")}
- else if(cfg.layout==="card")out+='<div class="prompt-box">'+big(d+" days")+textLine("Until "+cfg.event)+'</div>';
- else out+=big(d)+textLine("Days remaining");
+ if(cfg.layout==="tiles")out+='<div class="tiles">'+tile(d,word("daysUnit","Days"))+(yes(cfg.hours)?tile(pad(h),word("hoursUnit","Hours")):"")+(yes(cfg.minutes)?tile(pad(m),word("minutesUnit","Minutes")):"")+(yes(cfg.seconds)?tile(pad(s),word("secondsUnit","Seconds")):"")+'</div>';
+ else if(cfg.layout==="bar"){let p=start&&target>start?percentage((now-start)/(target-start)*100):0;out+=big(d+" "+word("daysUnit","days"))+bar(p)+textLine(start&&target>start?word("countdownProgressLine","{percent}% of countdown elapsed",{percent:Math.floor(p)}):"Set a start date before the target.")}
+ else if(cfg.layout==="card")out+='<div class="prompt-box">'+big(d+" "+word("daysUnit","days"))+textLine(word("untilLine","Until {event}",{event:cfg.event}))+'</div>';
+ else out+=big(d)+textLine(word("daysRemainingLabel","Days remaining",{days:d}));
  if(cfg.layout!=="tiles"){const details=[yes(cfg.hours)?h+"h":"",yes(cfg.minutes)?m+"m":"",yes(cfg.seconds)?s+"s":""].filter(Boolean); if(details.length)out+=textLine(details.join(" · "))}
- return out+textLine("Target: "+target.toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"}));
+ const date=target.toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"});
+ return out+textLine(word("targetLine","Target: {date}",{date}));
 }
 function calendar(){
  const d=currentCal,now=today(),week=cfg.layout==="week",startMon=cfg.weekStart!=="sun",names=startMon?["M","T","W","T","F","S","S"]:["S","M","T","W","T","F","S"],y=d.getFullYear(),m=d.getMonth();
  let first=new Date(y,m,week?d.getDate():1),offset=(first.getDay()+(startMon?6:0))%7;first.setDate(first.getDate()-offset);
  let days=week?7:Math.ceil((offset+new Date(y,m+1,0).getDate())/7)*7;
  let title=week?first.toLocaleDateString(undefined,{month:"short",day:"numeric"})+" – "+new Date(first.getFullYear(),first.getMonth(),first.getDate()+6).toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}):d.toLocaleDateString(undefined,{month:"long",year:"numeric"});
- let out='<div class="calendar-head">'+btn("prev","‹","slim")+'<span>'+esc(title)+'</span>'+btn("next","›","slim")+'</div><div class="calendar-grid '+(week?"week":cfg.layout==="compact"?"compact-grid":"")+'">'+names.map(n=>textLine(n,"day header")).join("");
+ let out='<div class="calendar-head">'+btn("prev","‹","slim",week?"Previous week":"Previous month")+'<span>'+esc(title)+'</span>'+btn("next","›","slim",week?"Next week":"Next month")+'</div><div class="calendar-grid '+(week?"week":cfg.layout==="compact"?"compact-grid":"")+'">'+names.map(n=>textLine(n,"day header")).join("");
  for(let i=0;i<days;i++){let x=new Date(first.getFullYear(),first.getMonth(),first.getDate()+i),outside=!week&&x.getMonth()!==m,highlight=yes(cfg.highlight)&&dateISO(x)===dateISO(now);out+=textLine(outside&&!yes(cfg.outside)?"":String(x.getDate()),"day"+(outside?" out":"")+(highlight?" today":"")+(cfg.layout==="soft"?" soft":""))}
- return out+'</div>'+(cfg.layout==="compact"?"":'<div class="centerflex">'+btn("today","Today","slim")+'</div>');
+ return out+'</div>'+(cfg.layout==="compact"?"":'<div class="centerflex">'+btn("today",word("todayLabel","Today"),"slim")+'</div>');
 }
 let soundCtx;
 function beep(){if(!yes(cfg.sound)||!soundCtx)return;try{const o=soundCtx.createOscillator(),g=soundCtx.createGain();o.frequency.value=660;g.gain.setValueAtTime(.05,soundCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,soundCtx.currentTime+.25);o.connect(g).connect(soundCtx.destination);o.start();o.stop(soundCtx.currentTime+.25)}catch{}}
@@ -109,12 +126,12 @@ function updateTimer(){
  if(state.remaining===0){state.endAt=0;beep();if(cfg.mode==="pomodoro"&&yes(cfg.auto)){timerReset(state.phase==="focus"?"break":"focus");state.endAt=Date.now()+state.duration*1000}persist()}
 }
 function focusTimer(){
- updateTimer();let t=state.remaining,min=Math.floor(t/60),sec=t%60,display=pad(min)+":"+pad(sec),p=state.duration?100*t/state.duration:0,phase=state.phase==="break"?"Break":"Focus";let out=textLine(cfg.mode==="pomodoro"?phase:"Timer","timer-state center");
+ updateTimer();let t=state.remaining,min=Math.floor(t/60),sec=t%60,display=pad(min)+":"+pad(sec),p=state.duration?100*t/state.duration:0,focus=word("focusLabel","Focus"),rest=word("breakLabel","Break"),phase=state.phase==="break"?rest:focus;let out=textLine(cfg.mode==="pomodoro"?phase:word("timerLabel","Timer"),"timer-state center");
  if(cfg.layout==="ring")out+=ring(p,display);
  else if(cfg.layout==="digital")out+='<div class="tiles">'+tile(pad(min),"Minutes")+tile(pad(sec),"Seconds")+'</div>';
  else if(cfg.layout==="card")out+='<div class="prompt-box center">'+big(display,"huge")+bar(p)+'</div>';
  else out+=big(display,"center huge");
- out+='<div class="centerflex">'+btn("timer-toggle",state.endAt?"Pause":state.remaining===0?"Restart":"Start","primary")+btn("timer-reset","Reset")+(cfg.mode==="pomodoro"?btn("timer-skip",state.phase==="focus"?"Break":"Focus"):"")+'</div>';
+ out+='<div class="centerflex">'+btn("timer-toggle",state.endAt?"Pause":state.remaining===0?"Restart":"Start","primary")+btn("timer-reset","Reset")+(cfg.mode==="pomodoro"?btn("timer-skip",state.phase==="focus"?rest:focus):"")+'</div>';
  return out;
 }
 function progress(){
@@ -123,7 +140,7 @@ function progress(){
  if(cfg.layout==="ring")out+=ring(p,Math.round(p)+"%")+textLine(detail,"center muted");
  else if(cfg.layout==="milestones"){out+=big(detail)+ '<div class="list-steps">'+[25,50,75,100].map(n=>'<div class="step"><i class="step-dot '+(p>=n?"on":"")+'"></i>'+n+'%</div>').join("")+'</div>'}
  else out+=big(Math.round(p)+"%")+(cfg.layout==="segments"?segments(p):bar(p))+textLine(detail);
- return out+'<div class="progress-adjust">'+btn("minus","−","slim")+textLine("Update progress")+btn("plus","+","slim")+'</div>';
+ return out+'<div class="progress-adjust">'+btn("minus","−","slim")+textLine(word("adjustLabel","Update progress"))+btn("plus","+","slim")+'</div>';
 }
 const prompts={
  reflection:["What went well today?","What deserves more of your attention?","What is one thing you learned?","What could you do differently tomorrow?","What did you find difficult, and why?","What is worth celebrating today?","What can you let go of?"],
@@ -135,7 +152,7 @@ function dailyPrompt(){
  let list=cfg.custom.trim()?cfg.custom.split(/\r?\n/).map(s=>s.trim()).filter(Boolean):prompts[cfg.category]||prompts.reflection;if(!list.length)list=prompts.reflection;
  let n=today(),day=Math.floor(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/864e5),idx=((cfg.rotation==="daily"?day:0)+state.promptIndex)%list.length;let label=cfg.custom.trim()?"Daily prompt":cfg.category[0].toUpperCase()+cfg.category.slice(1);
  let cls=cfg.layout==="card"?"prompt-box":cfg.layout==="line"?"prompt-line":cfg.layout==="center"?"center":"";
- return '<div class="'+cls+'">'+textLine(label,"overline")+textLine(list[idx],"prompt")+'</div><div class="flex">'+textLine((idx+1)+" / "+list.length)+btn("prompt-next","Next ↗","slim")+'</div>';
+ return '<div class="'+cls+'">'+textLine(word("categoryLabel",label),"overline")+textLine(list[idx],"prompt")+'</div><div class="flex">'+textLine((idx+1)+" / "+list.length)+btn("prompt-next",word("nextPromptLabel","Next ↗"),"slim")+'</div>';
 }
 const renders={"time-progress":timeProgress,clock,countdown,calendar,"focus-timer":focusTimer,progress,"daily-prompt":dailyPrompt};
 function render(){const active=document.activeElement;const action=active&&content.contains(active)?active.dataset.action:null;const markup=renders[type]();if(content.innerHTML!==markup){content.innerHTML=markup;if(action)content.querySelector('[data-action="'+action+'"]')?.focus({preventScroll:true})}}

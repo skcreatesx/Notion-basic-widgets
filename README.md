@@ -1,4 +1,4 @@
-# skcreates — Widget Studio (v2)
+# skcreatesx — Widget Studio (v2)
 
 A public widget library, a dedicated customization workspace, and seven independent compact Notion widgets. All static: no backend, accounts, dependencies, or Notion database API required.
 
@@ -18,7 +18,7 @@ Upload the CONTENTS of this folder into the repository root (not a parent folder
 3. Edit Appearance or Widget settings. Preview changes apply automatically.
 4. Copy the embed link. Paste the published link into a /embed block in Notion.
 
-The embed has only widget-specific controls. The settings icon does not show theme, layout, share or new-copy controls; full customization is on the website. Each unique copied configuration has its own ID. The small skcreates signature links back to the public widget library.
+The embed has only widget-specific controls. The settings icon does not show theme, layout, share or new-copy controls; full customization is on the website. Each unique copied configuration has its own ID. The small skcreatesx signature links back to the public widget library.
 
 ## Widgets
 - time-progress/: elapsed/remaining day, week, month, quarter, year.

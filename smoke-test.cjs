@@ -16,5 +16,20 @@ let d=run('daily-prompt');const prev=d.html();d.click('prompt-next');assert.notE
 assert.match(run('countdown','target=2000-01-01').html(),/You made it/);assert.ok(run('countdown').loc.search.includes('target='));
 assert.doesNotMatch(run('clock','zone=Asia%2FKolkata').html(),/Invalid timezone/);
 assert.match(run('clock','zone=Invalid%2FZone').html(),/Invalid timezone/);
-const shared=new Map(); const prompt=run("daily-prompt","",shared);prompt.change("custom","My custom prompt");assert.match(run("daily-prompt","",shared).html(),/My custom prompt/);console.log("PASS: 28 layouts, essential-only settings, progress, timer, calendar, prompt persistence, countdown, timezone. (Mock DOM; not browser visual testing.)");
+const oldProgress=new Map([["skcreates:v1:progress:test",JSON.stringify({value:25,settings:{targetValue:"100"}})]]);
+const restoredProgress=run("progress","initial=20&step=5",oldProgress);
+assert.match(restoredProgress.html(),/25 \/ 100/);
+assert.equal(restoredProgress.loc.searchParams.get("id"),"test");
+assert.match(run("time-progress").html(),/Year • Elapsed/);
+const wordingQuery=new URLSearchParams({layout:"ring",periodHeading:"{period} & <check-in>",elapsedDetail:"{elapsedDays} of {totalDays} days used",ringCaption:"A longer caption that belongs below the ring"});
+const customPeriod=run("time-progress",wordingQuery);
+assert.match(customPeriod.html(),/Year &amp; &lt;check-in&gt;/);
+assert.match(customPeriod.html(),/\d+ of \d+ days used/);
+assert.match(customPeriod.html(),/<\/svg><div class="center muted">A longer caption/);
+assert.equal(customPeriod.loc.searchParams.get("elapsedDetail"),"{elapsedDays} of {totalDays} days used");
+assert.match(run("time-progress",new URLSearchParams({direction:"remaining",remainingDetail:"{remainingDays} days to go"})).html(),/\d+ days to go/);
+const customCountdown=new URLSearchParams({layout:"minimal",target:"2099-12-31",daysRemainingLabel:"Only {days} days to go",targetLine:"Launch on {date}"});
+assert.match(run("countdown",customCountdown).html(),/Only \d+ days to go/);
+assert.match(run("countdown",customCountdown).html(),/Launch on /);
+const shared=new Map(); const prompt=run("daily-prompt","",shared);prompt.change("custom","My custom prompt");assert.match(run("daily-prompt","",shared).html(),/My custom prompt/);console.log("PASS: 28 layouts, essential-only settings, progress, timer, calendar, prompt persistence, countdown, timezone, wording and legacy embed state. (Mock DOM; not browser visual testing.)");
 

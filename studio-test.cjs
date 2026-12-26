@@ -12,7 +12,7 @@ function run(query,drafts=new Map()){
  const loc=new URL("https://example.github.io/widgets/customize.html?"+query);
  const doc={querySelector:el,querySelectorAll:s=>s==="[data-width]"?widths:s===".swatch"?all.filter(e=>e.dataset.color):[],createElement:tag=>new Elem(tag),execCommand:()=>true};
  const sessionStorage={getItem:key=>drafts.get(key)??null,setItem:(key,value)=>drafts.set(key,value),removeItem:key=>drafts.delete(key)};
- const ctx={document:doc,location:loc,sessionStorage,URL,URLSearchParams,Intl,Date,Math,Number,Array,String,Object,Set,console,setTimeout:f=>{f();return 1},clearTimeout(){},matchMedia:()=>({matches:false,addEventListener(){}}),navigator:{clipboard:{writeText:async v=>clips.push(v)}},crypto:{randomUUID:()=>String(Math.random())},window:{addEventListener:(name,f)=>messages.push([name,f])}};
+ const ctx={document:doc,location:loc,history:{replaceState(a,b,u){loc.href=u}},sessionStorage,URL,URLSearchParams,Intl,Date,Math,Number,Array,String,Object,Set,console,setTimeout:f=>{f();return 1},clearTimeout(){},matchMedia:()=>({matches:false,addEventListener(){}}),navigator:{clipboard:{writeText:async v=>clips.push(v)}},crypto:{randomUUID:()=>String(Math.random())},window:{addEventListener:(name,f)=>messages.push([name,f])}};
  vm.createContext(ctx);for(const src of scripts)vm.runInContext(src,ctx);
  return {el,clips,all,loc,messages,widths};
 }
@@ -31,6 +31,20 @@ function run(query,drafts=new Map()){
  if(type==="countdown")assert.ok(link.searchParams.has("target"));
  if(type==="daily-prompt"){const custom=x.all.find(e=>e.dataset.key==="custom");custom.value="My custom prompt";custom.listeners.input();assert.equal(u().searchParams.get("custom"),"My custom prompt");await x.el("#copy-link").onclick();assert.equal(new URL(x.clips[1]).searchParams.get("custom"),"My custom prompt")}
  }
+ const copy=run("widget=time-progress&layout=ring");
+ copy.el("#wording-tab").onclick();
+ assert.equal(copy.el("#wording-fields").hidden,false);
+ const heading=copy.all.find(e=>e.dataset.key==="periodHeading");
+ heading.value="{period} check-in";
+ heading.listeners.input();
+ assert.equal(new URL(copy.el("#live-preview").src).searchParams.get("theme"),"light");
+ await copy.el("#copy-link").onclick();
+ const embed=new URL(copy.clips[0]);
+ assert.equal(embed.pathname,"/widgets/time-progress/");
+ assert.equal(embed.searchParams.get("periodHeading"),"{period} check-in");
+ assert.equal(embed.searchParams.has("theme"),false);
+ copy.el("#next-design").onclick();
+ assert.equal(copy.loc.searchParams.get("layout"),"text");
  const drafts=new Map();
  const progress=run("widget=progress",drafts);
  const title=progress.all.find(e=>e.dataset.key==="title");
@@ -45,6 +59,6 @@ function run(query,drafts=new Map()){
  assert.equal(new URL(fromLibrary.el("#live-preview").src).searchParams.get("layout"),"ring");
  restored.el("#reset").onclick();
  assert.equal(run("widget=progress",drafts).all.find(e=>e.dataset.key==="title").value,"Progress tracker");
- console.log("PASS: seven customizers, all four styles, arrows/dots/swipe state, tabs, accent changes, compact preview, valid embed links, custom prompt URLs and per-widget drafts. (Mock DOM.)")
+ console.log("PASS: seven customizers, all four styles, arrows/dots/swipe state, tabs, accent changes, compact preview, valid embed links, custom prompt URLs, wording and per-widget drafts. (Mock DOM.)")
 })().catch(e=>{console.error(e);process.exitCode=1});
 

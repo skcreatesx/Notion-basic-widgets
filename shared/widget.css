@@ -4,3 +4,180 @@
 .calendar-grid.compact-grid{gap:0}.calendar-grid.compact-grid .day{min-height:20px;font-size:10px}.calendar-grid.compact-grid .day.header{font-size:9px}.widget .calendar-head .btn{min-width:28px}.widget .btn.primary,.widget .day.today{color:var(--accent-text,#fff)}
 .preview .widget-head .icon-btn{visibility:hidden}.preview .brand{pointer-events:none}.preview .widget-head{min-height:20px}.settings .actions .btn{min-width:80px}.settings .actions{justify-content:flex-end}
 body:has(.widget.preview){min-height:100vh;display:grid;align-items:center}body:has(.widget.preview) #app{width:100%;touch-action:pan-y}
+
+/* Standalone widgets use the width and height of their embed viewport. */
+#app:has(> .widget:not(.preview)) {
+  display: flex;
+  width: 100%;
+  max-width: none;
+  min-height: 100dvh;
+  padding: clamp(4px, 1.4vmin, 12px);
+}
+
+.widget:not(.preview) {
+  --embed-gap: clamp(6px, 2vmin, 20px);
+  --embed-graphic: clamp(60px, min(58vw, 47dvh), 340px);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: clamp(7px, 3vmin, 26px);
+  font-size: clamp(12px, 3.5vmin, 17px);
+}
+
+.widget.compact:not(.preview) {
+  --embed-gap: clamp(5px, 1.5vmin, 14px);
+  --embed-graphic: clamp(56px, min(53vw, 42dvh), 270px);
+  padding: clamp(6px, 2vmin, 18px);
+}
+
+.widget:not(.preview) .content {
+  flex: 1;
+  align-content: center;
+  gap: var(--embed-gap);
+}
+
+.widget:not(.preview) .widget-head {
+  margin-bottom: var(--embed-gap);
+}
+
+.widget:not(.preview) .widget-title {
+  font-size: clamp(12px, 3.5vmin, 20px);
+}
+
+.widget:not(.preview) :is(.ring, .clock-face) {
+  width: var(--embed-graphic);
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.widget:not(.preview) .large {
+  font-size: clamp(22px, min(9vw, 12dvh), 84px);
+}
+
+.widget:not(.preview) .huge {
+  font-size: clamp(27px, min(11vw, 15dvh), 106px);
+}
+
+.widget:not(.preview) .date-num {
+  font-size: clamp(30px, min(13vw, 20dvh), 106px);
+}
+
+.widget:not(.preview) :is(.muted, .overline, .timer-state, .step, .tile small) {
+  font-size: clamp(10px, 3.2vmin, 16px);
+}
+
+.widget:not(.preview) .brand {
+  font-size: clamp(10px, 2.7vmin, 14px);
+  margin-top: var(--embed-gap);
+}
+
+.widget:not(.preview) .prompt {
+  font-size: clamp(16px, min(6.5vw, 11dvh), 48px);
+}
+
+.widget:not(.preview) .prompt-box {
+  padding: clamp(8px, 3vmin, 26px);
+}
+
+.widget:not(.preview) .tile {
+  max-width: 180px;
+  padding: clamp(6px, 3vmin, 22px) 4px;
+}
+
+.widget:not(.preview) .tile strong {
+  font-size: clamp(17px, min(7vw, 13dvh), 60px);
+}
+
+.widget:not(.preview) .clock-strip,
+.widget:not(.preview) .progress-adjust {
+  flex-wrap: wrap;
+}
+
+.widget:not(.preview) .bar {
+  height: clamp(7px, 2.6vmin, 24px);
+}
+
+.widget:not(.preview) .segments i {
+  height: clamp(8px, 3.2vmin, 28px);
+}
+
+.widget:not(.preview) .btn {
+  font-size: clamp(11px, 3.2vmin, 16px);
+}
+
+body[data-widget="calendar"] .widget:not(.preview) .content {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.widget:not(.preview) .calendar-grid {
+  flex: 1;
+  align-items: stretch;
+  grid-auto-rows: minmax(min-content, 1fr);
+}
+
+.widget:not(.preview) .calendar-head {
+  gap: 6px;
+  text-align: center;
+  font-size: clamp(12px, 3.8vmin, 20px);
+}
+
+.widget:not(.preview) .calendar-grid .day {
+  min-height: clamp(19px, 5.5vmin, 30px);
+  font-size: clamp(10px, 3.5vmin, 18px);
+}
+
+.widget:not(.preview) .calendar-grid .day.header {
+  font-size: clamp(9px, 2.8vmin, 14px);
+}
+
+@media (max-height: 280px) {
+  body[data-widget="calendar"] .widget:not(.preview) {
+    --embed-gap: 4px;
+    padding: 6px;
+  }
+}
+
+@media (max-height: 240px) {
+  .widget:not(.preview) {
+    --embed-gap: 5px;
+    --embed-graphic: clamp(52px, min(50vw, 38dvh), 95px);
+  }
+
+  .widget.compact:not(.preview) {
+    --embed-graphic: clamp(48px, min(48vw, 35dvh), 85px);
+  }
+
+  .widget:not(.preview) .widget-head {
+    min-height: 20px;
+  }
+
+  body:is([data-widget="calendar"], [data-widget="progress"]) .widget:not(.preview) {
+    --embed-gap: 3px;
+    padding: 5px;
+  }
+
+  .widget:not(.preview) .calendar-grid {
+    gap: 1px;
+  }
+
+  .widget:not(.preview) .calendar-grid .day {
+    min-height: 14px;
+    line-height: 1.2;
+  }
+
+  body[data-widget="calendar"] .widget:not(.preview) .icon-btn {
+    width: 24px;
+    height: 24px;
+  }
+
+  body[data-widget="calendar"] .widget:not(.preview) .btn.slim {
+    min-height: 22px;
+    padding: 1px 7px;
+  }
+
+  .widget:not(.preview) .list-steps {
+    gap: 3px;
+  }
+}

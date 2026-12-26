@@ -17,5 +17,25 @@ const select=(...pairs)=>pairs.map(v=>Array.isArray(v)?v:[v,v[0].toUpperCase()+v
 const choices={theme:select("system","light","dark"),background:select("solid","transparent"),size:select("standard","compact"),border:select("rounded","square","none"),period:select("year","quarter","month","week","day"),direction:select("elapsed","remaining"),format:select(["12","12-hour"],["24","24-hour"]),dateStyle:select("long","short"),weekStart:select(["mon","Monday"],["sun","Sunday"]),mode:select(["pomodoro","Pomodoro"],["countdown","Countdown"]),category:select("reflection","gratitude","focus","learning"),rotation:select("daily","manual")};
 const bools=new Set(["showTitle","showPercent","showDetail","seconds","date","weekday","hours","minutes","highlight","outside","auto","sound"]);
 const numbers={focus:[1,180,1],rest:[1,180,1],targetValue:[.01,1e12,.01],initial:[0,1e12,.01],step:[.01,1e12,.01]};
+const wording={
+ "time-progress":{
+  periodHeading:["Period heading","{period} • {direction}","{period}, {direction}"],
+  ringCaption:["Ring caption","{period}","{period}, {direction}"],
+  elapsedDetail:["Elapsed details","{elapsedDays} of {totalDays} days elapsed","{elapsedDays}, {remainingDays}, {totalDays}, {hours}, {period}, {direction}"],
+  remainingDetail:["Remaining details","{remainingDays} days remaining","{elapsedDays}, {remainingDays}, {totalDays}, {hours}, {period}, {direction}"]
+ },
+ countdown:{
+  daysRemainingLabel:["Days-only caption","Days remaining","{days}"],
+  daysUnit:["Days label","Days"],hoursUnit:["Hours label","Hours"],minutesUnit:["Minutes label","Minutes"],secondsUnit:["Seconds label","Seconds"],
+  targetLine:["Target date line","Target: {date}","{date}"],
+  untilLine:["Soft card subtitle","Until {event}","{event}"],
+  countdownProgressLine:["Progress bar caption","{percent}% of countdown elapsed","{percent}"]
+ },
+ calendar:{todayLabel:["Today button","Today"]},
+ "focus-timer":{focusLabel:["Focus label","Focus"],breakLabel:["Break label","Break"],timerLabel:["Countdown mode label","Timer"]},
+ progress:{adjustLabel:["Progress controls caption","Update progress"]},
+ "daily-prompt":{categoryLabel:["Category heading","Selected category"],nextPromptLabel:["Next prompt button","Next ↗"]}
+};
+const wordingDefaults=type=>Object.fromEntries(Object.keys(wording[type]||{}).map(key=>[key,""]));
 const essential={"time-progress":["period","direction"],clock:["zone","format"],countdown:["event","target","targetTime","start"],calendar:["weekStart","highlight","outside"],"focus-timer":["focus","rest","mode","auto","sound"],progress:["goal","targetValue","initial","unit","step"],"daily-prompt":["category","rotation","custom"]};
-globalThis.SKWidgetConfig={defaults,general,layouts,labels,choices,bools,numbers,essential};})();
+globalThis.SKWidgetConfig={defaults,general,layouts,labels,choices,bools,numbers,essential,wording,wordingDefaults};})();
